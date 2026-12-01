@@ -1,0 +1,11 @@
+.anchor
+.DS_Store
+target
+**/*.rs.bk
+node_modules
+test-ledger
+.yarn
+.surfpool
+/.env.devnet
+# Local preview config (points at the web app on this machine)
+.claude/launch.json

@@ -1,0 +1,45 @@
+[package]
+name = "cardpot"
+version = "0.1.0"
+description = "On-chain, pot-based color-matching card game with VRF-dealt hidden hands"
+license = "MIT"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "cardpot"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+
+[dependencies]
+anchor-lang = "=1.0.2"
+solana-sha256-hasher = "3.1"
+ephemeral-rollups-sdk = { version = "=0.18.0", features = ["anchor", "vrf"] }
+
+[dev-dependencies]
+litesvm = "0.10.0"
+solana-message = "3.0.1"
+solana-transaction = "3.0.2"
+solana-signer = "3.0.0"
+solana-keypair = "3.0.1"
+solana-account = "3.2"
+solana-clock = "3.0"
+solana-signature = "3.1"
+solana-instruction = "3.0"
+base64 = "0.22"
+serde_json = "1"
+solana-address = "2"
+
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }
