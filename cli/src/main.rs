@@ -12,6 +12,7 @@
 //! * `DEVNET_RPC`: RPC URL (default: the public devnet endpoint)
 //! * `CARDPOT_KEYPAIR`: admin / fee payer (default `~/.config/solana/cardpot-devnet.json`)
 //! * `CARDPOT_TREASURY`: treasury keypair (default `~/.config/solana/cardpot-devnet-treasury.json`)
+//! * `CARDPOT_RAKE_BPS`, `CARDPOT_MIN_STAKE`: config for `init-config` (default 500 bps and 0.01 SOL)
 //!
 //! Smoke-test players are kept in `~/.config/solana/cardpot-devnet-players/` so their
 //! SOL can always be recovered. Their card seeds are derived from their key and the
@@ -445,18 +446,21 @@ impl App {
         Ok(())
     }
 
-    fn config_args(&self) -> ConfigArgs {
-        ConfigArgs {
+    /// Rake and minimum stake can be overridden with `CARDPOT_RAKE_BPS` and `CARDPOT_MIN_STAKE` (in SOL).
+    fn config_args(&self) -> R<ConfigArgs> {
+        let rake_bps: u16 = setting("CARDPOT_RAKE_BPS", || "500".into()).parse().map_err(|_| "CARDPOT_RAKE_BPS must be an integer")?;
+        let min_stake: f64 = setting("CARDPOT_MIN_STAKE", || "0.01".into()).parse().map_err(|_| "CARDPOT_MIN_STAKE must be SOL, e.g. 0.05")?;
+        Ok(ConfigArgs {
             treasury: pk(&self.treasury.pubkey()),
             oracle_queue: queue(),
-            rake_bps: 500,
-            min_stake: SOL / 100,
+            rake_bps,
+            min_stake: (min_stake * SOL as f64).round() as u64,
             turn_timeout_secs: 30,
             join_timeout_secs: 600,
             vrf_retry_secs: 30,
             vrf_abort_secs: 3600,
             paused: false,
-        }
+        })
     }
 
     fn init_config(&mut self) -> R<()> {
@@ -474,7 +478,7 @@ impl App {
             ixs.push(transfer(&self.admin.pubkey(), &self.treasury.pubkey(), need - have));
         }
         ixs.push(ix(
-            cardpot::instruction::InitConfig { args: self.config_args() }.data(),
+            cardpot::instruction::InitConfig { args: self.config_args()? }.data(),
             cardpot::accounts::InitConfig {
                 admin,
                 config: config_pda(),
